@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MedChem Flash</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MedChem">
+<meta name="theme-color" content="#16181d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+:root{--bg:#16181d;--panel:#1f2229;--line:#2e323c;--fg:#e9eaee;--mut:#8d93a1;--acc:#6aa8ff;--ok:#4cc38a;--bad:#ff6b6b;--warn:#f4b740}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:760px;margin:0 auto;padding:10px 12px 24px}
+header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+header h1{font-size:15px;margin:0;font-weight:650;letter-spacing:.2px;white-space:nowrap}
+.stats{flex:1;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;font-size:12px;color:var(--mut)}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.chip b{color:var(--fg);font-weight:600}
+button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--acc);border-color:var(--acc);color:#08111f;font-weight:650}
+button.ghost{background:transparent}
+button.small{padding:5px 10px;font-size:13px;border-radius:8px}
+.iconbtn{padding:6px 10px;font-size:16px}
+.prompt{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:4px 2px 6px}
+.why{font-size:11px;letter-spacing:.04em;text-transform:none;border-radius:6px;padding:1px 6px;border:1px solid var(--line)}
+.why.new{color:#08111f;background:var(--warn);border-color:var(--warn)}
+.stage{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;min-height:200px}
+.stage svg{display:block;width:100%;height:auto;max-height:46vh}
+@media (max-width:600px){.stage svg{max-height:38vh}}
+.redraw{position:absolute;right:8px;bottom:8px;opacity:.75;background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.2);color:#fff}
+.answer{margin-top:10px;display:flex;gap:8px}
+.inbox{position:relative;flex:1}
+.inbox input{width:100%;font-size:18px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0f1115;color:var(--fg);outline:none;position:relative;z-index:1;background:transparent}
+.inbox .ghosttxt{position:absolute;left:13px;top:12px;font-size:18px;color:#5d6270;pointer-events:none;z-index:0;white-space:nowrap;overflow:hidden;right:8px}
+.inbox::before{content:"";position:absolute;inset:0;background:#0f1115;border-radius:10px;z-index:0}
+.inbox input:focus{border-color:var(--acc)}
+.fb{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:none}
+.fb.show{display:block}
+.verdict{font-weight:650;margin-bottom:4px}
+.verdict.ok{color:var(--ok)}.verdict.bad{color:var(--bad)}.verdict.close{color:var(--warn)}
+.big{font-size:22px;font-weight:650;margin:2px 0 4px}
+.sub{color:var(--mut);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:#c9ccd4}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.hint{font-size:12px;color:var(--mut);margin-top:8px}
+.mini{margin-top:10px;border-radius:10px;overflow:hidden;border:1px solid var(--line);max-width:300px}
+.mini svg{width:100%;height:auto;display:block;max-height:200px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:10;overflow:auto;-webkit-overflow-scrolling:touch}
+.sheet.show{display:block}
+.sheet .inner{background:var(--bg);max-width:620px;margin:30px auto;border:1px solid var(--line);border-radius:16px;padding:16px 16px 22px}
+.sheet h2{margin:0 0 10px;font-size:18px}
+.sheet h3{margin:18px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+label.ck{display:flex;align-items:center;gap:10px;padding:6px 0}
+label.ck input{width:20px;height:20px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;flex:1;background:var(--panel)}
+.seg button.on{background:var(--acc);color:#08111f;font-weight:650}
+textarea{width:100%;min-height:90px;background:#0f1115;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px;font:12px/1.3 Menlo,monospace}
+table.st{border-collapse:collapse;width:100%;font-size:14px}
+table.st td{padding:3px 0;border-bottom:1px solid var(--line)}
+table.st td:last-child{text-align:right;color:var(--fg)}
+.empty{padding:40px 10px;text-align:center;color:var(--mut)}
+kbd{font:12px Menlo,monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.searchres{max-height:240px;overflow:auto;margin-top:6px}
+.searchres div{padding:6px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>⌬ MedChem Flash</h1>
+    <div class="stats" id="stats"></div>
+    <button class="iconbtn ghost" id="menuBtn" aria-label="Settings">⚙︎</button>
+  </header>
+
+  <div id="card">
+    <div class="prompt"><span id="promptTxt">Loading…</span><span class="why" id="why"></span></div>
+    <div class="stage" id="stage"></div>
+    <div class="answer" id="answerRow">
+      <div class="inbox"><div class="ghosttxt" id="ghost"></div><input id="inp" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="type the name…"></div>
+      <button class="primary" id="checkBtn">Check</button>
+    </div>
+    <div class="row" id="qButtons">
+      <button id="dkBtn">Don't know</button>
+      <span class="hint">Press <kbd>Enter</kbd> on an empty box for "don't know".</span>
+    </div>
+    <div class="fb" id="fb"></div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet"><div class="inner" id="sheetInner"></div></div>
+
+<div id="lock" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:99;align-items:center;justify-content:center;padding:24px">
+  <form id="lockForm" style="width:100%;max-width:320px;text-align:center">
+    <div style="font-size:20px;margin-bottom:14px">🔒</div>
+    <input id="lockPw" type="password" autocomplete="current-password" placeholder="Password" style="width:100%;font-size:18px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg)">
+    <button style="margin-top:10px;width:100%;font-size:17px;padding:11px;border-radius:10px;border:0;background:var(--acc);color:#fff">Unlock</button>
+    <div id="lockMsg" style="margin-top:10px;color:var(--mut);min-height:1.4em"></div>
+  </form>
+</div>
+<script>
+(async()=>{
+  const SALT='bWNmbGFzaC1zaXRlLXNhbHQtdjE=', ITER=300000, KEY='mcflash-key';
+  const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const tob64=u=>btoa(String.fromCharCode(...u));
+  const $l=id=>document.getElementById(id);
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  let buf;
+  try{ buf=new Uint8Array(await (await fetch('d.bin')).arrayBuffer()); }
+  catch(e){ $l('lock').style.display='flex'; $l('lockMsg').textContent='Could not load data. Connect once to download it.'; return; }
+  async function open(raw){
+    const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},k,buf.slice(12));
+    const txt=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    window.MCDATA=JSON.parse(txt);
+  }
+  function start(){ $l('lock').style.display='none'; const s=document.createElement('script'); s.textContent=$l('app').textContent; document.body.appendChild(s); }
+  const saved=localStorage.getItem(KEY);
+  if(saved){ try{ await open(b64(saved)); return start(); }catch(e){ localStorage.removeItem(KEY); } }
+  $l('lock').style.display='flex'; $l('lockPw').focus();
+  $l('lockForm').onsubmit=async ev=>{
+    ev.preventDefault(); $l('lockMsg').textContent='Unlocking…';
+    try{
+      const base=await crypto.subtle.importKey('raw',new TextEncoder().encode($l('lockPw').value.trim()),'PBKDF2',false,['deriveBits']);
+      const raw=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64(SALT),iterations:ITER,hash:'SHA-256'},base,256));
+      await open(raw); localStorage.setItem(KEY,tob64(raw)); start();
+    }catch(e){ $l('lockMsg').textContent='Wrong password'; $l('lockPw').select(); }
+  };
+})();
+</script>
+<script type="text/plain" id="app">
+"use strict";
+const D = window.MCDATA;
+const LS_KEY = 'mcflash-v1';
+const DAY = 86400000, MIN = 60000;
+
+/* ------------------------------------------------------------------ state */
+function freshState(){ return {cards:{}, log:[], settings:{types:{m:true,f:true,c:true}, pace:1, cats:{reagent:true, natural:true, tool:false}}, aliases:{}, created:Date.now()}; }
+function loadState(){
+  try{ const s = JSON.parse(localStorage.getItem(LS_KEY)); if(s && s.cards){ const f=freshState(); s.settings=Object.assign(f.settings, s.settings||{}); s.settings.types=Object.assign(f.settings.types, s.settings.types||{}); s.settings.cats=Object.assign(f.settings.cats, s.settings.cats||{}); s.aliases=s.aliases||{}; s.log=s.log||[]; return s; } }catch(e){}
+  return freshState();
+}
+let S = loadState();
+function save(){ try{ if(S.log.length>30000) S.log=S.log.slice(-20000); localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){ console.warn(e); } }
+
+/* ------------------------------------------------------------------ text normalisation & matching */
+function norm(s){
+  s = (s||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'');
+  s = s.replace(/α/g,'alpha').replace(/β/g,'beta').replace(/γ/g,'gamma').replace(/δ/g,'delta').replace(/ω/g,'omega').replace(/°/g,'');
+  s = s.replace(/[\s\-_,.'’`()\[\]{}+:;\/\\]/g,'');
+  s = s.replace(/ph/g,'f').replace(/ae/g,'e').replace(/oe/g,'e').replace(/y/g,'i');
+  return s;
+}
+function stripS(s){ return s.length>4 && s.endsWith('s') ? s.slice(0,-1) : s; }
+function digits(s){ return (s.match(/\d/g)||[]).join(''); }
+function dl(a,b){ // Damerau-Levenshtein (OSA)
+  const n=a.length,m=b.length; if(!n) return m; if(!m) return n;
+  const d=[]; for(let i=0;i<=n;i++){ d.push(new Array(m+1).fill(0)); d[i][0]=i; } for(let j=0;j<=m;j++) d[0][j]=j;
+  for(let i=1;i<=n;i++) for(let j=1;j<=m;j++){
+    const c = a[i-1]===b[j-1]?0:1;
+    d[i][j]=Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+c);
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) d[i][j]=Math.min(d[i][j], d[i-2][j-2]+1);
+  }
+  return d[n][m];
+}
+function allowedEdits(len){ return len<=4?0 : len<=7?1 : len<=12?2 : 3; }
+// returns {kind:'exact'|'typo'|'partial'|null, dist, target}
+function matchOne(ans, target){
+  const a=norm(ans), t=norm(target); if(!a) return null;
+  if(a===t || stripS(a)===stripS(t)) return {kind:'exact', dist:0, target};
+  if(digits(a)!==digits(t)) { /* digits must agree */ }
+  else{
+    const d = dl(stripS(a), stripS(t));
+    if(d<=allowedEdits(t.length)) return {kind:'typo', dist:d, target};
+  }
+  // first word of a multi-word name (e.g. "olmesartan" for "olmesartan medoxomil")
+  const words = target.toLowerCase().split(/\s+/);
+  if(words.length>1){ const w=norm(words[0]); if(w.length>=5 && (a===w || dl(a,w)<=allowedEdits(w.length)) ) return {kind:'partial', dist:0, target}; }
+  return null;
+}
+function bestMatch(ans, targets){
+  let best=null; const rank={exact:0,typo:1,partial:2};
+  for(const t of targets){ const m=matchOne(ans,t); if(m && (!best || rank[m.kind]<rank[best.kind] || (m.kind===best.kind && m.dist<best.dist))) best=m; }
+  return best;
+}
+const NAME2MOL = new Map();
+D.mols.forEach((m,i)=>{ for(const n of m.n){ const k=norm(n); if(!NAME2MOL.has(k)) NAME2MOL.set(k,i); } });
+
+/* ------------------------------------------------------------------ cards */
+const NATURAL = new Set(['vitamin / cofactor','nucleobase / nucleotide / metabolite','alkaloid / natural product','amino acid','neurotransmitter / endogenous amine']);
+function hashStr(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619);} return (h>>>0)/4294967296; }
+const CARDS=[], CARD={};
+D.mols.forEach((m,i)=>{
+  const id='m:'+m.n[0].toLowerCase(); if(CARD[id]) return;
+  const cls = m.c.map(ci=>D.classes[ci].name);
+  let cat='drug';
+  if(cls.every(c=>c==='reagent or solvent')) cat='reagent';
+  else if(cls.every(c=>c==='toxin / tool compound')) cat='tool';
+  else if(cls.every(c=>NATURAL.has(c)||c==='toxin / tool compound'||c==='reagent or solvent')) cat='natural';
+  const c={id,type:'m',mi:i,rank:m.r+hashStr(id)*0.9,cat}; CARDS.push(c); CARD[id]=c;
+});
+D.fgs.forEach((f,i)=>{ const id='f:'+f.name; const c={id,type:'f',fi:i,rank:i*1.7+0.3}; CARDS.push(c); CARD[id]=c; });
+D.classes.forEach((cl,i)=>{ if(!cl.s) return; const id='c:'+cl.name; const c={id,type:'c',ci:i,rank:-1}; CARDS.push(c); CARD[id]=c; });
+const MOLCARD = D.mols.map(m=>CARD['m:'+m.n[0].toLowerCase()]);
+CARDS.sort((a,b)=>a.rank-b.rank);
+
+function cardActive(c){
+  const st=S.settings; if(!st.types[c.type]) return false;
+  if(c.type==='m' && c.cat!=='drug' && !st.cats[c.cat]) return false;
+  return true;
+}
+function seen(id){ return !!S.cards[id]; }
+function classUnlocked(c){ let k=0; for(const mi of D.classes[c.ci].m){ const mc=MOLCARD[mi]; if(mc && seen(mc.id)) { k++; if(k>=2) return true; } } return false; }
+
+/* ------------------------------------------------------------------ scheduler (FSRS-4.5 style) */
+const W=[0.4,0.6,2.4,5.8,4.93,0.94,0.86,0.01,1.49,0.14,0.94,2.18,0.05,0.34,1.26,0.29,2.61];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const retr=(t,s)=>Math.pow(1+19/81*t/s,-0.5);
+const initS=g=>W[g-1];
+const initD=g=>clamp(W[4]-(g-3)*W[5],1,10);
+const nextD=(d,g)=>clamp(W[7]*initD(3)+(1-W[7])*(d-W[6]*(g-3)),1,10);
+const recallS=(d,s,r,g)=>s*(1+Math.exp(W[8])*(11-d)*Math.pow(s,-W[9])*(Math.exp(W[10]*(1-r))-1)*(g===2?W[15]:1)*(g===4?W[16]:1));
+const forgetS=(d,s,r)=>Math.min(s, W[11]*Math.pow(d,-W[12])*(Math.pow(s+1,W[13])-1)*Math.exp(W[14]*(1-r)));
+const LEARN_STEPS=[1*MIN, 10*MIN], RELEARN=[10*MIN];
+function fuzz(days){ if(days<2.5) return days; return days*(0.95+Math.random()*0.1); }
+function cardR(st,now){ if(st.st!==2) return 0; return retr(Math.max(0,(now-st.last)/DAY), st.s); }
+
+function grade(id, g, firstSight){
+  const now=Date.now(); let st=S.cards[id];
+  const before = st ? JSON.parse(JSON.stringify(st)) : null;
+  if(!st){
+    st = S.cards[id] = {st:1, step:0, s:initS(g), d:initD(g), due:now, last:now, reps:0, lapses:0, intro:now};
+    if(g>=3){ // already known at first sight -> graduate immediately
+      st.st=2; st.s=initS(g); st.due=now+fuzz(st.s)*DAY;
+    } else { st.step=0; st.due=now+LEARN_STEPS[0]; }
+  } else if(st.st===1 || st.st===3){
+    const steps = st.st===1?LEARN_STEPS:RELEARN;
+    if(g===1){ st.step=0; st.due=now+steps[0]; }
+    else if(g===4){ if(st.st===1) st.s=Math.max(st.s, initS(4)); st.st=2; st.due=now+fuzz(st.s)*DAY; }
+    else { st.step++; if(st.step>=steps.length){ if(before.st===1) st.s=Math.max(st.s, initS(g===2?2:3)); st.st=2; st.due=now+fuzz(st.s)*DAY; } else st.due=now+steps[st.step]; }
+    st.d=nextD(st.d,g);
+  } else { // review
+    const r=retr(Math.max(0,(now-st.last)/DAY), st.s);
+    if(g===1){ st.lapses++; st.s=Math.max(0.05,forgetS(st.d,st.s,r)); st.st=3; st.step=0; st.due=now+RELEARN[0]; }
+    else { st.s=recallS(st.d,st.s,r,g); st.due=now+fuzz(st.s)*DAY; }
+    st.d=nextD(st.d,g);
+  }
+  st.reps++; st.last=now;
+  S.log.push([now, id, g, firstSight?1:0]);
+  save();
+  return before;
+}
+function undoGrade(id, before){ if(before) S.cards[id]=before; else delete S.cards[id]; S.log.pop(); save(); }
+
+const RECENT=[];
+function dailyCapacity(){
+  // median answers per active day over the last 7 active days
+  const byDay=new Map(); for(const e of S.log){ const k=Math.floor((e[0]-new Date().getTimezoneOffset()*MIN)/DAY); byDay.set(k,(byDay.get(k)||0)+1); }
+  const today=Math.floor((Date.now()-new Date().getTimezoneOffset()*MIN)/DAY);
+  const v=[...byDay.entries()].filter(([k])=>k<today).sort((a,b)=>b[0]-a[0]).slice(0,7).map(x=>x[1]).sort((a,b)=>a-b);
+  const med = v.length? v[Math.floor(v.length/2)] : 0;
+  return Math.max(40, med*1.3, (byDay.get(today)||0));
+}
+function recentAccuracy(){ let n=0,ok=0; for(let i=S.log.length-1;i>=0&&n<25;i--){ const e=S.log[i]; if(e[3]) continue; n++; if(e[2]>=2) ok++; } return n<8?1:ok/n; }
+function newAllowed(nLearning, due24){
+  const p=S.settings.pace; if(p===0) return {ok:false, why:'new cards paused'};
+  const maxL=[0,6,10][p], acc=[1,0.8,0.7][p], capMul=[0,1,1.7][p];
+  if(nLearning>=maxL) return {ok:false, why:'consolidating cards in learning'};
+  if(recentAccuracy()<acc) return {ok:false, why:'recent accuracy low — reviewing first'};
+  if(due24 > dailyCapacity()*capMul) return {ok:false, why:'upcoming review load high'};
+  return {ok:true};
+}
+function nextNew(){
+  for(const c of CARDS){
+    if(seen(c.id) || !cardActive(c)) continue;
+    if(c.type==='c' && !classUnlocked(c)) continue;
+    return c;
+  }
+  return null;
+}
+function counts(){
+  const now=Date.now(); let due=0, learning=0, seenN=0, total=0, due24=0;
+  for(const c of CARDS){ if(!cardActive(c)) continue; total++; const st=S.cards[c.id]; if(!st) continue; seenN++;
+    if(st.st===1||st.st===3) learning++; else { if(st.due<=now) due++; if(st.due<=now+DAY) due24++; } }
+  return {due, learning, seen:seenN, total, due24};
+}
+function pickNext(){
+  const now=Date.now();
+  const gap=Math.min(4, Math.max(0, Object.keys(S.cards).length-1));
+  const recent=new Set(RECENT.slice(-gap));
+  let learnDue=null, learnSoon=null, rev=null, revR=2, ahead=null, aheadR=2, nLearning=0, due24=0;
+  for(const c of CARDS){
+    const st=S.cards[c.id]; if(!st || !cardActive(c)) continue;
+    if(st.st===1||st.st===3){ nLearning++; if(recent.has(c.id)) continue;
+      if(st.due<=now){ if(!learnDue||st.due<S.cards[learnDue.id].due) learnDue=c; }
+      else if(!learnSoon||st.due<S.cards[learnSoon.id].due) learnSoon=c;
+    } else {
+      if(st.due<=now+DAY) due24++;
+      if(recent.has(c.id)) continue;
+      const r=cardR(st,now);
+      if(st.due<=now){ if(r<revR){ revR=r; rev=c; } }
+      else if(r<aheadR){ aheadR=r; ahead=c; }
+    }
+  }
+  if(learnDue) return {c:learnDue, why:'learning'};
+  if(rev) return {c:rev, why:'review'};
+  const na=newAllowed(nLearning, due24);
+  if(na.ok){ const nw=nextNew(); if(nw) return {c:nw, why:'new'}; }
+  if(learnSoon) return {c:learnSoon, why:'learning (early)', note:na.why};
+  if(ahead) return {c:ahead, why:'review ahead', note:na.why};
+  const nw=nextNew(); if(nw) return {c:nw, why:'new'};
+  return null;
+}
+
+/* ------------------------------------------------------------------ renderer */
+function rng(seed){ let s=(seed>>>0)||123456789; return ()=>{ s^=s<<13; s>>>=0; s^=s>>>17; s^=s<<5; s>>>=0; return s/4294967296; }; }
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const CPK_L={N:'#2f4fd8',O:'#e0352b',S:'#b89400',F:'#2a9d4a',Cl:'#1f9e3a',Br:'#a52a2a',I:'#7b2fbe',P:'#e07b00',B:'#c06c8c',Si:'#777',Se:'#b8860b',Pt:'#777',Fe:'#c0601b'};
+const CPK_D={N:'#86a6ff',O:'#ff7070',S:'#f2d24b',F:'#74e08a',Cl:'#6ee07a',Br:'#e5967a',I:'#c58cff',P:'#ffae5a',B:'#ff9ec4',Si:'#bbb',Se:'#e6c15a',Pt:'#ccc',Fe:'#ff9a5a'};
+const THEMES=[
+  {name:'classic', bg:'#ffffff', fg:'#111111', het:CPK_L, w:5},
+  {name:'journal', bg:'#ffffff', fg:'#000000', het:null, w:4, thin:true},
+  {name:'dark', bg:'#14161b', fg:'#e6e6e6', het:CPK_D, w:4, dark:true},
+  {name:'blueprint', bg:'#0f3b6b', fg:'#eef4ff', het:null, w:1.5, dark:true, grid:'rgba(255,255,255,.08)'},
+  {name:'paper', bg:'#f5eedc', fg:'#3a2e25', het:{N:'#2c4a8a',O:'#9b2c1f',S:'#8a6d00',F:'#2f6e3a',Cl:'#2f6e3a',Br:'#7a2a1a',I:'#5a2a7a',P:'#9a5a00'}, w:2},
+  {name:'chalk', bg:'#2d3b32', fg:'#f1f1e8', het:{N:'#a9c8ff',O:'#ffb3a8',S:'#ffe28a',F:'#b9f5c0',Cl:'#b9f5c0',Br:'#ffcfb0',I:'#e0c0ff',P:'#ffd0a0'}, w:1.5, dark:true, hand:true},
+  {name:'notebook', bg:'#fbfbf4', fg:'#1d2a6b', het:null, w:2, lines:'#b9d3f0', hand:0.6},
+  {name:'terminal', bg:'#06110a', fg:'#9cf5a8', het:{N:'#7fd3ff',O:'#ffd27f'}, w:0.7, dark:true},
+  {name:'pastel', bg:'#fff8fb', fg:'#3d3550', het:{N:'#4d6bd6',O:'#e0556b',S:'#c49a00',F:'#3aa676',Cl:'#3aa676',Br:'#b0563e',I:'#8a55c9',P:'#e08a2a'}, w:1.2},
+  {name:'slate', bg:'#e9edf2', fg:'#1f2937', het:CPK_L, w:2},
+];
+const FONTS=['Helvetica Neue, Helvetica, Arial, sans-serif','Arial, sans-serif','Times New Roman, Times, serif','Georgia, serif','Courier New, Courier, monospace','Menlo, Consolas, monospace','Avenir Next, Avenir, sans-serif','Futura, Trebuchet MS, sans-serif','Gill Sans, Gill Sans MT, sans-serif','American Typewriter, Courier, serif','Verdana, sans-serif','Palatino, Palatino Linotype, serif'];
+const HANDFONTS=['Noteworthy, Chalkboard SE, Comic Sans MS, cursive','Marker Felt, Comic Sans MS, cursive','Bradley Hand, Segoe Print, cursive','Chalkboard SE, Chalkboard, Comic Sans MS, cursive','Chalkduster, Chalkboard SE, cursive'];
+const HL_L=['#ffd23f','#7fd1ff','#ff9aa2','#a0e7a8','#d7b8ff','#ffb870'];
+const HL_D=['#d9a400','#2a7fbf','#c2455a','#2f8f4a','#7a52c7','#c9721f'];
+function weightedTheme(r){ const tot=THEMES.reduce((a,t)=>a+t.w,0); let x=r()*tot; for(const t of THEMES){ x-=t.w; if(x<=0) return t; } return THEMES[0]; }
+
+function makeStyle(r, mol, opts){
+  const theme = opts.plain ? THEMES[0] : weightedTheme(r);
+  const hand = !opts.plain && (theme.hand===true || (theme.hand && r()<theme.hand) || r()<0.12);
+  return {
+    theme, hand,
+    font: hand ? pick(r,HANDFONTS) : pick(r,FONTS),
+    bold: r()<0.22,
+    lw: (theme.thin?0.025:0.032)+r()*0.045 + (hand?0.01:0),
+    fs: 0.40+r()*0.2,
+    circles: mol.ar.length>0 && r()<0.22,
+    wedges: r()<0.78,
+    collapse: !opts.noCollapse && r()<0.45, collapseP: 0.35+r()*0.6,
+    methylLabel: r()<0.12, allC: r()<0.035,
+    centerCO: r()<0.55,
+    halfColor: r()<0.25,
+    mono: !theme.het || r()<0.18,
+    layout: Math.floor(r()*mol.L.length),
+    rot: opts.plain ? 0 : r()*Math.PI*2,
+    flip: r()<0.5,
+    hl: pick(r, theme.dark?HL_D:HL_L),
+    dbl: 0.15+r()*0.07,
+    jit: hand ? 0.035+r()*0.03 : 0,
+  };
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function labelSpans(txt, fs){
+  // digits -> subscripts (except leading t-/i- prefixes)
+  let out='', inSub=false; const sub=fs*0.28;
+  for(const ch of txt){
+    const isD=/[0-9]/.test(ch);
+    if(isD && !inSub){ out+=`<tspan dy="${sub.toFixed(1)}" font-size="${(fs*0.7).toFixed(1)}">`; inSub=true; }
+    if(!isD && inSub){ out+=`</tspan><tspan dy="${(-sub).toFixed(1)}">`; inSub=false; out+=esc(ch); continue; }
+    out+=esc(ch);
+  }
+  if(inSub) out+='</tspan>';
+  return out;
+}
+function textWidth(txt, fs){ let w=0; for(const ch of txt) w += /[0-9]/.test(ch)?fs*0.42:(/[il]/.test(ch)?fs*0.32:fs*0.62); return w; }
+
+function renderMol(mi, opts={}){
+  const mol=D.mols[mi]; const r=rng(opts.seed||((Math.random()*4294967296)>>>0));
+  const st=makeStyle(r, mol, opts); const th=st.theme;
+  const BL=40, n=mol.a.length, hl=opts.hl||new Set();
+  const L=mol.L[st.layout]||mol.L[0];
+  const cs=Math.cos(st.rot), sn=Math.sin(st.rot);
+  const P=L.map(([x,y])=>{ let X=st.flip?-x:x, Y=-y; return [(X*cs-Y*sn)*BL, (X*sn+Y*cs)*BL]; });
+  if(st.jit) for(const p of P){ p[0]+=(r()-0.5)*2*st.jit*BL; p[1]+=(r()-0.5)*2*st.jit*BL; }
+  const nb=Array.from({length:n},()=>[]);
+  mol.b.forEach((b,bi)=>{ nb[b[0]].push([b[1],bi]); nb[b[1]].push([b[0],bi]); });
+  const hidden=new Array(n).fill(false), glabel=new Array(n).fill(null);
+  // abbreviations
+  const isScaffold = mol.c.some(ci=>D.classes[ci].name==='ring scaffold') || mol.ha<=9;
+  if(st.collapse && !isScaffold){
+    const groups=mol.g.slice(); for(let i=groups.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [groups[i],groups[j]]=[groups[j],groups[i]]; }
+    const used=new Set(), boxes=[];
+    for(const [anchor, atoms, labels] of groups){
+      if(atoms.some(a=>hl.has(a)||used.has(a)||hidden[a])) continue;
+      const set=new Set(atoms); let ext=0, extFromAnchor=0;
+      for(const a of atoms) for(const [o] of nb[a]) if(!set.has(o)){ ext++; if(a===anchor) extFromAnchor++; }
+      if(ext!==1||extFromAnchor!==1) continue;
+      if(r()>st.collapseP) continue;
+      // would the label text collide with another atom or an earlier label?
+      let extAtom=-1; for(const [o] of nb[anchor]) if(!set.has(o)) extAtom=o;
+      const lbl=pick(r,labels), edx=P[extAtom][0]-P[anchor][0], edy=P[extAtom][1]-P[anchor][1], left = edx/(Math.hypot(edx,edy)||1) > 0.35;
+      const txt = left? lbl[1] : lbl[0], fs0=st.fs*BL, w0=textWidth(txt,fs0), cw0=fs0*0.62;
+      const bx0 = left? P[anchor][0]+cw0/2-w0 : P[anchor][0]-cw0/2, bx1 = bx0+w0, by0=P[anchor][1]-fs0*0.55, by1=P[anchor][1]+fs0*0.55;
+      const pad=BL*0.18; let clash=false;
+      for(let o=0;o<n&&!clash;o++){ if(o===anchor||set.has(o)||hidden[o]) continue; if(P[o][0]>bx0-pad&&P[o][0]<bx1+pad&&P[o][1]>by0-pad&&P[o][1]<by1+pad) clash=true; }
+      for(const b of boxes){ if(bx0<b[2]&&bx1>b[0]&&by0<b[3]&&by1>b[1]) clash=true; }
+      if(clash) continue;
+      boxes.push([bx0,by0,bx1,by1]);
+      for(const a of atoms){ used.add(a); if(a!==anchor) hidden[a]=true; }
+      glabel[anchor]=lbl;
+    }
+  }
+  const col=(i)=>{ const s=mol.a[i][0]; if(st.mono||s==='C'||s==='H') return th.fg; return (th.het&&th.het[s])||th.fg; };
+  const fs=st.fs*BL, cw=fs*0.62;
+  // labels
+  const lab=new Array(n).fill(null);
+  for(let i=0;i<n;i++){ if(hidden[i]) continue;
+    const [sym,chg,h]=mol.a[i]; const vis=nb[i].filter(([o])=>!hidden[o]); const deg=vis.length;
+    let sx=0, sy=0; for(const [o] of vis){ const dx=P[o][0]-P[i][0], dy=P[o][1]-P[i][1], d=Math.hypot(dx,dy)||1; sx+=dx/d; sy+=dy/d; }
+    const nbRight = sx > 0.35*Math.max(1e-6,Math.hypot(sx,sy)) && deg>0;
+    if(glabel[i]){ lab[i]={txt: nbRight? glabel[i][1] : glabel[i][0], left: nbRight, chg:0}; continue; }
+    const show = sym!=='C' || chg!==0 || deg===0 || st.allC || (st.methylLabel && h===3 && deg===1);
+    if(!show) continue;
+    const hs = h? 'H'+(h>1?h:'') : '';
+    lab[i] = nbRight&&hs ? {txt: hs+sym, left:true, chg} : {txt: sym+hs, left:false, chg};
+  }
+  const out=[]; const lw=st.lw*BL;
+  const line=(x1,y1,x2,y2,c,w)=>{
+    if(st.hand){ const mx=(x1+x2)/2, my=(y1+y2)/2, dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy)||1, k=(r()-0.5)*0.09*L;
+      return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} Q${(mx-dy/L*k).toFixed(1)} ${(my+dx/L*k).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${c}" stroke-width="${(w*(0.85+r()*0.35)).toFixed(2)}" fill="none" stroke-linecap="round"/>`; }
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c}" stroke-width="${w.toFixed(2)}" stroke-linecap="round"/>`;
+  };
+  const seg=(p,q,ia,ib)=>{ // colored by atom halves if enabled
+    const ca=col(ia), cb=col(ib);
+    if(st.halfColor && ca!==cb){ const m=[(p[0]+q[0])/2,(p[1]+q[1])/2]; return line(p[0],p[1],m[0],m[1],ca,lw)+line(m[0],m[1],q[0],q[1],cb,lw); }
+    return line(p[0],p[1],q[0],q[1], st.halfColor?ca:th.fg, lw);
+  };
+  // ring centers
+  const ringC=mol.R.map(ring=>{ let x=0,y=0; for(const a of ring){ x+=P[a][0]; y+=P[a][1]; } return [x/ring.length,y/ring.length]; });
+  const circleRings=new Set(st.circles? mol.ar.filter(ri=>mol.R[ri].every(a=>!hidden[a])) : []);
+  const bondInCircle=new Set();
+  if(st.circles) for(const ri of circleRings){ const ring=mol.R[ri]; for(let k=0;k<ring.length;k++){ const a=ring[k], b=ring[(k+1)%ring.length]; bondInCircle.add(a<b?a+'-'+b:b+'-'+a); } }
+  const wedge=new Map(); if(st.wedges) for(const [bi,t,beg] of (mol.W[st.layout]||[])) wedge.set(bi,[t,beg]);
+  // highlight layer
+  if(hl.size){
+    let h=`<g opacity="${th.dark?0.6:0.55}" stroke="${st.hl}" fill="${st.hl}">`;
+    mol.b.forEach(b=>{ if(hl.has(b[0])&&hl.has(b[1])&&!hidden[b[0]]&&!hidden[b[1]]) h+=`<line x1="${P[b[0]][0].toFixed(1)}" y1="${P[b[0]][1].toFixed(1)}" x2="${P[b[1]][0].toFixed(1)}" y2="${P[b[1]][1].toFixed(1)}" stroke-width="${(BL*0.5).toFixed(1)}" stroke-linecap="round"/>`; });
+    for(const a of hl) if(!hidden[a]) h+=`<circle cx="${P[a][0].toFixed(1)}" cy="${P[a][1].toFixed(1)}" r="${(BL*0.3).toFixed(1)}" stroke="none"/>`;
+    out.push(h+'</g>');
+  }
+  const trimFor=(i)=> lab[i] ? fs*0.58 : 0;
+  mol.b.forEach((b,bi)=>{
+    const [a1,a2,ord0]=b; if(hidden[a1]||hidden[a2]) return;
+    let p=P[a1].slice(), q=P[a2].slice();
+    const dx=q[0]-p[0], dy=q[1]-p[1], len=Math.hypot(dx,dy)||1, ux=dx/len, uy=dy/len;
+    const t1=trimFor(a1), t2=trimFor(a2);
+    p=[p[0]+ux*t1, p[1]+uy*t1]; q=[q[0]-ux*t2, q[1]-uy*t2];
+    let ord=ord0; const key=a1<a2?a1+'-'+a2:a2+'-'+a1;
+    if(bondInCircle.has(key)) ord=1;
+    const w=wedge.get(bi);
+    if(ord===1 && w){
+      const [t,beg]=w; const from = beg===a1? p : q, to = beg===a1? q : p;
+      const vx=to[0]-from[0], vy=to[1]-from[1], L=Math.hypot(vx,vy)||1, px=-vy/L, py=vx/L, hw=BL*0.12;
+      const c=col(beg)===th.fg?th.fg:th.fg;
+      if(t===1){ out.push(`<polygon points="${from[0].toFixed(1)},${from[1].toFixed(1)} ${(to[0]+px*hw).toFixed(1)},${(to[1]+py*hw).toFixed(1)} ${(to[0]-px*hw).toFixed(1)},${(to[1]-py*hw).toFixed(1)}" fill="${c}" stroke="${c}" stroke-width="${(lw*0.5).toFixed(2)}" stroke-linejoin="round"/>`); }
+      else { const k=Math.max(4,Math.round(L/(BL*0.11))); for(let j=1;j<=k;j++){ const f=j/k, cx=from[0]+vx*f, cy=from[1]+vy*f, ww=hw*f; out.push(line(cx+px*ww,cy+py*ww,cx-px*ww,cy-py*ww,c,lw*0.75)); } }
+      return;
+    }
+    if(ord===1){ out.push(seg(p,q,a1,a2)); return; }
+    const px=-uy, py=ux, off=st.dbl*BL;
+    if(ord===3){ out.push(seg(p,q,a1,a2)); out.push(seg([p[0]+px*off,p[1]+py*off],[q[0]+px*off,q[1]+py*off],a1,a2)); out.push(seg([p[0]-px*off,p[1]-py*off],[q[0]-px*off,q[1]-py*off],a1,a2)); return; }
+    // double
+    let ringIdx=-1, best=99; mol.R.forEach((ring,ri)=>{ if(ring.includes(a1)&&ring.includes(a2)&&ring.length<best){ best=ring.length; ringIdx=ri; } });
+    let side=0;
+    if(ringIdx>=0){ const c=ringC[ringIdx]; const mx=(P[a1][0]+P[a2][0])/2, my=(P[a1][1]+P[a2][1])/2; side = ((c[0]-mx)*px+(c[1]-my)*py)>0?1:-1; }
+    else {
+      const o1=nb[a1].filter(([o])=>o!==a2&&!hidden[o]).map(x=>x[0]), o2=nb[a2].filter(([o])=>o!==a1&&!hidden[o]).map(x=>x[0]);
+      const terminal = (o1.length===0||o2.length===0);
+      if(terminal && (st.centerCO || (o1.length+o2.length)!==1)){ side=0; }
+      else { let sum=0; for(const o of o1.concat(o2)){ sum += (P[o][0]-P[a1][0])*px + (P[o][1]-P[a1][1])*py; } side = sum>=0?1:-1; if(o1.length+o2.length===0) side=0; }
+    }
+    if(side===0){ const h=off/2; out.push(seg([p[0]+px*h,p[1]+py*h],[q[0]+px*h,q[1]+py*h],a1,a2)); out.push(seg([p[0]-px*h,p[1]-py*h],[q[0]-px*h,q[1]-py*h],a1,a2)); }
+    else { out.push(seg(p,q,a1,a2)); const sh=0.14*len; const s1=lab[a1]?0:sh, s2=lab[a2]?0:sh;
+      out.push(seg([p[0]+ux*s1+px*off*side, p[1]+uy*s1+py*off*side],[q[0]-ux*s2+px*off*side, q[1]-uy*s2+py*off*side],a1,a2)); }
+  });
+  // aromatic circles
+  for(const ri of circleRings){ const ring=mol.R[ri], c=ringC[ri]; let d=0; for(let k=0;k<ring.length;k++){ const a=P[ring[k]], b=P[ring[(k+1)%ring.length]]; d+=Math.hypot((a[0]+b[0])/2-c[0],(a[1]+b[1])/2-c[1]); } d/=ring.length;
+    out.push(`<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${(d*0.62).toFixed(1)}" fill="none" stroke="${th.fg}" stroke-width="${lw.toFixed(2)}"/>`); }
+  // labels
+  let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
+  const ext=(x,y)=>{ minx=Math.min(minx,x); maxx=Math.max(maxx,x); miny=Math.min(miny,y); maxy=Math.max(maxy,y); };
+  for(let i=0;i<n;i++){ if(hidden[i]) continue; ext(P[i][0],P[i][1]); const L=lab[i]; if(!L) continue;
+    const c = glabel[i]? th.fg : col(i); const wdt=textWidth(L.txt,fs);
+    const x = L.left ? P[i][0]+cw/2 : P[i][0]-cw/2;
+    out.push(`<text x="${x.toFixed(1)}" y="${P[i][1].toFixed(1)}" fill="${c}" text-anchor="${L.left?'end':'start'}" dominant-baseline="central" font-size="${fs.toFixed(1)}" font-family="${st.font}" font-weight="${st.bold?700:400}">${labelSpans(L.txt,fs)}</text>`);
+    if(L.left) ext(x-wdt,P[i][1]); else ext(x+wdt,P[i][1]);
+    if(L.chg){ const s = (Math.abs(L.chg)>1?Math.abs(L.chg):'')+(L.chg>0?'+':'−'); const cx = L.left? x+fs*0.25 : x+wdt+fs*0.1;
+      out.push(`<text x="${cx.toFixed(1)}" y="${(P[i][1]-fs*0.5).toFixed(1)}" fill="${c}" font-size="${(fs*0.7).toFixed(1)}" font-family="${st.font}" dominant-baseline="central">${s}</text>`); ext(cx+fs*0.6,P[i][1]-fs); }
+  }
+  const pad=BL*0.9; minx-=pad; miny-=pad; maxx+=pad; maxy+=pad;
+  let W_=maxx-minx, H_=maxy-miny;
+  // keep a pleasant aspect ratio
+  const minW=H_*1.25; if(W_<minW){ minx-=(minW-W_)/2; W_=minW; }
+  const minH=W_*0.45; if(H_<minH){ miny-=(minH-H_)/2; H_=minH; }
+  let bgx='';
+  if(th.lines){ for(let y=Math.ceil(miny/(BL*0.8))*(BL*0.8); y<maxy; y+=BL*0.8) bgx+=`<line x1="${minx}" y1="${y.toFixed(1)}" x2="${minx+W_}" y2="${y.toFixed(1)}" stroke="${th.lines}" stroke-width="1"/>`; bgx+=`<line x1="${(minx+BL*0.7).toFixed(1)}" y1="${miny}" x2="${(minx+BL*0.7).toFixed(1)}" y2="${miny+H_}" stroke="#f2a7a7" stroke-width="1"/>`; }
+  if(th.grid){ const g=BL*0.6; for(let x=Math.ceil(minx/g)*g;x<maxx;x+=g) bgx+=`<line x1="${x.toFixed(1)}" y1="${miny}" x2="${x.toFixed(1)}" y2="${miny+H_}" stroke="${th.grid}" stroke-width="1"/>`; for(let y=Math.ceil(miny/g)*g;y<maxy;y+=g) bgx+=`<line x1="${minx}" y1="${y.toFixed(1)}" x2="${minx+W_}" y2="${y.toFixed(1)}" stroke="${th.grid}" stroke-width="1"/>`; }
+  return {svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minx.toFixed(1)} ${miny.toFixed(1)} ${W_.toFixed(1)} ${H_.toFixed(1)}" role="img" aria-label="molecule"><rect x="${minx.toFixed(1)}" y="${miny.toFixed(1)}" width="${W_.toFixed(1)}" height="${H_.toFixed(1)}" fill="${th.bg}"/>${bgx}${out.join('')}</svg>`, bg:th.bg};
+}
+
+/* ------------------------------------------------------------------ question building */
+let Q=null; // current question
+const $=id=>document.getElementById(id);
+function molPoolPick(list){ // prefer smaller and already-seen molecules
+  const seenL=list.filter(x=>{ const c=MOLCARD[x.mi]; return c&&seen(c.id); });
+  const small=l=>{ const s=l.filter(x=>D.mols[x.mi].ha<=42); return s.length?s:l; };
+  const src = (seenL.length && Math.random()<0.6) ? seenL : list;
+  const s=small(src); return s[Math.floor(Math.random()*s.length)];
+}
+function buildQuestion(c, why, note){
+  const q={c, why, note, t0:Date.now(), firstSight:!seen(c.id)};
+  if(c.type==='m'){
+    const m=D.mols[c.mi]; q.mi=c.mi; q.prompt='Name this molecule';
+    q.targets=m.n.concat(S.aliases[c.id]||[]); q.display=m.n[0];
+  } else if(c.type==='f'){
+    const f=D.fgs[c.fi]; const e=molPoolPick(f.pool.map(([mi,atoms])=>({mi,atoms})));
+    q.mi=e.mi; q.hl=new Set(e.atoms); q.prompt='Name the highlighted group';
+    q.targets=[f.name].concat(f.al, S.aliases[c.id]||[]); q.display=f.name;
+    // other FG definitions that highlight exactly the same atoms count as correct; parents count as close
+    const key=e.atoms.slice().sort((a,b)=>a-b).join(',');
+    q.equiv=[]; D.fgs.forEach((g,gi)=>{ if(gi===c.fi) return; for(const [mi,at] of g.pool){ if(mi===e.mi && at.slice().sort((a,b)=>a-b).join(',')===key){ q.equiv.push(g.name, ...g.al); break; } } });
+    q.close=[]; for(const p of f.par){ const g=D.fgs.find(x=>x.name===p); q.close.push(p, ...(g?g.al:[])); } if(f.par.some(p=>/alcohol|amine/.test(p))) q.close.push('alcohol','amine','hydroxyl','hydroxy');
+  } else {
+    const cl=D.classes[c.ci]; const e=molPoolPick(cl.m.map(mi=>({mi})));
+    q.mi=e.mi; q.prompt='Which drug class?';
+    q.targets=[cl.name].concat(cl.al, S.aliases[c.id]||[]); q.display=cl.name;
+    q.close=[]; for(const ci of D.mols[e.mi].c){ if(ci!==c.ci){ q.close.push(D.classes[ci].name, ...D.classes[ci].al); } }
+  }
+  return q;
+}
+
+/* ------------------------------------------------------------------ UI flow */
+let phase='ask'; // ask | copy | reveal
+function updateStats(){
+  const k=counts();
+  $('stats').innerHTML=`<span class="chip">due <b>${k.due}</b></span><span class="chip">learning <b>${k.learning}</b></span><span class="chip">seen <b>${k.seen}</b>/${k.total}</span>`;
+}
+function drawStage(){
+  const r=renderMol(Q.mi,{hl:Q.hl});
+  $('stage').innerHTML=r.svg+'<button class="small redraw" id="redrawBtn" title="Redraw in a different style">↻</button>';
+  $('stage').style.background=r.bg;
+  $('redrawBtn').onclick=(e)=>{ e.preventDefault(); drawStage(); if(phase!=='reveal') $('inp').focus(); };
+}
+function next(){
+  const p=pickNext(); updateStats();
+  if(!p){ $('promptTxt').textContent='All done'; $('why').textContent=''; $('stage').innerHTML='<div class="empty">Nothing left to show. Enable more card types in ⚙︎.</div>'; return; }
+  Q=buildQuestion(p.c, p.why, p.note);
+  RECENT.push(p.c.id); if(RECENT.length>20) RECENT.shift();
+  phase='ask';
+  $('promptTxt').textContent=Q.prompt;
+  $('why').textContent=p.why; $('why').className='why'+(p.why==='new'?' new':'');
+  $('why').title=p.note||'';
+  drawStage();
+  $('inp').value=''; $('ghost').textContent=''; $('inp').placeholder = Q.c.type==='c'?'type the class…':(Q.c.type==='f'?'type the group…':'type the name…');
+  $('fb').className='fb'; $('fb').innerHTML='';
+  $('answerRow').style.display='flex'; $('qButtons').style.display='flex'; $('checkBtn').textContent='Check';
+  $('inp').focus({preventScroll:true});
+}
+function evaluate(ans){
+  const dt=(Date.now()-Q.t0)/1000;
+  let m=bestMatch(ans,Q.targets), kind=null, note='';
+  if(m){ kind = m.kind==='partial'?'close':(m.kind==='typo'&&m.dist>=2?'typo2':(m.kind==='typo'?'typo':'exact')); if(m.kind!=='exact') note=m.target; }
+  if(!kind && Q.equiv && Q.equiv.length){ const e=bestMatch(ans,Q.equiv); if(e) kind='exact'; }
+  if(!kind && Q.close && Q.close.length){ const e=bestMatch(ans,Q.close); if(e&&e.kind!=='partial') { kind='close'; note=e.target; } }
+  let g;
+  if(kind==='exact'||kind==='typo'){ const fast = dt < 4 + 0.08*Q.display.length; const st=S.cards[Q.c.id]; g = (fast && st && st.st===2) ? 4 : 3; }
+  else if(kind==='typo2'||kind==='close') g=2;
+  else g=1;
+  return {kind,g,note,dt};
+}
+function submit(){
+  if(phase==='reveal'){ next(); return; }
+  const ans=$('inp').value.trim();
+  if(phase==='copy'){
+    const m=bestMatch(ans,[Q.display]);
+    if(m && m.kind!=='partial'){ phase='reveal'; reveal(Q.res); }
+    else { $('inp').classList.add('shake'); $('ghost').style.color='#8a6060'; setTimeout(()=>$('ghost').style.color='',400); }
+    return;
+  }
+  if(!ans){ dontKnow(); return; }
+  const res=evaluate(ans); res.ans=ans; Q.res=res;
+  res.before=grade(Q.c.id, res.g, Q.firstSight);
+  if(res.g===1){ // wrong -> type the correct answer
+    phase='copy'; showWrong(res); return;
+  }
+  phase='reveal'; reveal(res);
+}
+function dontKnow(){
+  if(phase!=='ask') return;
+  const res={kind:null,g:1,dk:true,ans:''}; Q.res=res;
+  res.before=grade(Q.c.id,1,Q.firstSight);
+  phase='copy'; showWrong(res);
+}
+function showWrong(res){
+  updateStats(); $('inp').value=''; $('ghost').textContent=Q.display; $('inp').placeholder='';
+  $('checkBtn').textContent='Enter'; $('qButtons').style.display='none';
+  let h = res.dk ? `<div class="verdict bad">${Q.firstSight?'New card — type it in to learn it':'Type it to continue'}</div>` : `<div class="verdict bad">✗ Not quite — you wrote “${esc(res.ans)}”</div>`;
+  h += `<div class="sub">Type <b>${esc(Q.display)}</b> above to continue.</div>`;
+  const other = res.ans ? NAME2MOL.get(norm(res.ans)) : undefined;
+  if(Q.c.type==='m' && other!==undefined && other!==Q.mi){ const r=renderMol(other,{plain:true, seed:7}); h+=`<div class="hint">For comparison, <b>${esc(D.mols[other].n[0])}</b> looks like this:</div><div class="mini" style="background:${r.bg}">${r.svg}</div>`; }
+  h += `<div class="row">${res.dk?'':'<button class="small" id="wasRight">I was right</button>'}<button class="small ghost" id="skipCopy">skip typing</button></div>`;
+  $('fb').innerHTML=h; $('fb').className='fb show';
+  if($('wasRight')) $('wasRight').onclick=()=>{ undoGrade(Q.c.id,res.before); (S.aliases[Q.c.id]=S.aliases[Q.c.id]||[]).push(res.ans); res.before=grade(Q.c.id,3,Q.firstSight); res.g=3; res.kind='override'; save(); phase='reveal'; reveal(res); };
+  $('skipCopy').onclick=()=>{ phase='reveal'; reveal(res); };
+  $('inp').focus({preventScroll:true});
+}
+function fmtInterval(st){ if(!st) return ''; const d=(st.due-Date.now())/DAY; if(d<1/24) return Math.max(1,Math.round(d*1440))+' min'; if(d<1) return Math.round(d*24)+' h'; if(d<60) return d.toFixed(d<10?1:0)+' d'; return (d/30).toFixed(1)+' mo'; }
+function reveal(res){
+  phase='reveal';
+  $('answerRow').style.display='none'; $('qButtons').style.display='none'; $('ghost').textContent='';
+  const m=D.mols[Q.mi]; const st=S.cards[Q.c.id];
+  let v;
+  if(res.kind==='exact') v=`<div class="verdict ok">✓ Correct${res.g===4?' — fast':''}</div>`;
+  else if(res.kind==='override') v=`<div class="verdict ok">✓ Counted as correct (your answer is saved as an accepted name)</div>`;
+  else if(res.kind==='typo'||res.kind==='typo2') v=`<div class="verdict ok">✓ Correct — spelling: <b>${esc(res.note)}</b></div>`;
+  else if(res.kind==='close') v=`<div class="verdict close">≈ Close — “${esc(res.ans)}” is ${Q.c.type==='m'?'part of the name':'right, but more specifically:'}</div>`;
+  else v=`<div class="verdict bad">${res.dk?'Learning it':'✗ Marked wrong'}</div>`;
+  let h=v+`<div class="big">${esc(Q.display)}</div>`;
+  const others = Q.c.type==='m' ? m.n.slice(1) : (Q.c.type==='f' ? D.fgs[Q.c.fi].al.filter(a=>norm(a)!==norm(Q.display)).slice(0,6) : D.classes[Q.c.ci].al.slice(0,6));
+  if(others.length) h+=`<div class="sub">also accepted: ${others.map(esc).join(', ')}</div>`;
+  if(Q.c.type!=='m') h+=`<div class="sub" style="margin-top:6px">molecule: <b>${esc(m.n[0])}</b></div>`;
+  const tags=m.c.map(ci=>D.classes[ci].name).filter(x=>x!=='ring scaffold'||Q.c.type!=='m');
+  h+=`<div class="tags">${m.c.map(ci=>`<span class="tag">${esc(D.classes[ci].name)}</span>`).join('')}</div>`;
+  h+=`<div class="row"><button class="primary" id="nextBtn">Next ⏎</button><span class="hint">next review in ${fmtInterval(st)}</span></div>`;
+  $('fb').innerHTML=h; $('fb').className='fb show';
+  $('nextBtn').onclick=next;
+  updateStats();
+  $('nextBtn').focus({preventScroll:true});
+}
+$('checkBtn').onclick=submit;
+$('dkBtn').onclick=dontKnow;
+$('inp').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); submit(); } });
+$('inp').addEventListener('input',()=>{ if(phase==='copy'){ const m=bestMatch($('inp').value,[Q.display]); if(m&&m.kind==='exact'){ phase='reveal'; reveal(Q.res); } } });
+document.addEventListener('keydown',e=>{ if(e.key==='Enter' && phase==='reveal' && document.activeElement!==$('inp') && !$('sheet').classList.contains('show')){ e.preventDefault(); next(); } });
+
+/* ------------------------------------------------------------------ settings sheet */
+async function exportCode(){
+  const json=JSON.stringify(S);
+  if(window.CompressionStream){ const cs=new Blob([json]).stream().pipeThrough(new CompressionStream('gzip')); const buf=await new Response(cs).arrayBuffer(); let bin=''; const u=new Uint8Array(buf); for(let i=0;i<u.length;i+=0x8000) bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return 'MCF1Z:'+btoa(bin); }
+  return 'MCF1J:'+btoa(unescape(encodeURIComponent(json)));
+}
+async function importCode(code){
+  code=code.trim(); let json;
+  if(code.startsWith('MCF1Z:')){ const bin=atob(code.slice(6)); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); const ds=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip')); json=await new Response(ds).text(); }
+  else if(code.startsWith('MCF1J:')) json=decodeURIComponent(escape(atob(code.slice(6))));
+  else if(code.startsWith('{')) json=code;
+  else throw new Error('unrecognised code');
+  const s=JSON.parse(json); if(!s.cards) throw new Error('no progress in code'); return s;
+}
+function mergeStates(a,b){ // keep, per card, the state with the most recent review
+  const out=JSON.parse(JSON.stringify(a));
+  for(const [id,st] of Object.entries(b.cards)){ const cur=out.cards[id]; if(!cur || (st.last||0)>(cur.last||0)) out.cards[id]=st; }
+  const seenT=new Set(out.log.map(e=>e[0]+e[1])); for(const e of b.log) if(!seenT.has(e[0]+e[1])) out.log.push(e); out.log.sort((x,y)=>x[0]-y[0]);
+  for(const [id,al] of Object.entries(b.aliases||{})) out.aliases[id]=[...new Set([...(out.aliases[id]||[]),...al])];
+  return out;
+}
+function openSheet(){
+  const k=counts(), s=S.settings; const now=Date.now();
+  let rsum=0,rn=0; for(const [id,st] of Object.entries(S.cards)){ if(st.st===2){ rsum+=cardR(st,now); rn++; } }
+  const today=S.log.filter(e=>now-e[0]<DAY).length;
+  const acc=recentAccuracy();
+  const byType={m:[0,0],f:[0,0],c:[0,0]}; for(const c of CARDS){ if(!cardActive(c)) continue; byType[c.type][1]++; if(seen(c.id)) byType[c.type][0]++; }
+  $('sheetInner').innerHTML=`
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2>Settings & progress</h2><button class="small" id="closeSheet">Done</button></div>
+  <h3>Cards</h3>
+  <label class="ck"><input type="checkbox" id="t_m" ${s.types.m?'checked':''}> Name the molecule (${byType.m[0]}/${byType.m[1]})</label>
+  <label class="ck"><input type="checkbox" id="t_f" ${s.types.f?'checked':''}> Name the highlighted group (${byType.f[0]}/${byType.f[1]})</label>
+  <label class="ck"><input type="checkbox" id="t_c" ${s.types.c?'checked':''}> Name the drug class (${byType.c[0]}/${byType.c[1]})</label>
+  <h3>Include molecules from</h3>
+  <label class="ck"><input type="checkbox" checked disabled> Drugs & ring scaffolds</label>
+  <label class="ck"><input type="checkbox" id="c_reagent" ${s.cats.reagent?'checked':''}> Reagents & solvents</label>
+  <label class="ck"><input type="checkbox" id="c_natural" ${s.cats.natural?'checked':''}> Natural products, metabolites, vitamins, amino acids</label>
+  <label class="ck"><input type="checkbox" id="c_tool" ${s.cats.tool?'checked':''}> Tool compounds / probes (harder)</label>
+  <h3>New cards</h3>
+  <div class="seg" id="pace"><button data-p="0" class="${s.pace===0?'on':''}">Paused</button><button data-p="1" class="${s.pace===1?'on':''}">Normal</button><button data-p="2" class="${s.pace===2?'on':''}">Fast</button></div>
+  <div class="hint">There's no fixed daily limit. Due reviews always come first. New cards are added only when few cards are in learning, your recent accuracy is good, and the next 24 h of reviews fits how much you usually do per day.</div>
+  <h3>Stats</h3>
+  <table class="st">
+   <tr><td>Due now</td><td>${k.due}</td></tr><tr><td>In learning</td><td>${k.learning}</td></tr><tr><td>Due in next 24 h</td><td>${k.due24}</td></tr>
+   <tr><td>Seen / total (enabled)</td><td>${k.seen} / ${k.total}</td></tr><tr><td>Answers in last 24 h</td><td>${today}</td></tr>
+   <tr><td>Recent accuracy</td><td>${Math.round(acc*100)}%</td></tr><tr><td>Est. current recall of review cards</td><td>${rn?Math.round(rsum/rn*100)+'%':'—'}</td></tr>
+  </table>
+  <h3>Look up a molecule</h3>
+  <input id="lookup" type="text" placeholder="search name…" autocomplete="off" autocapitalize="none" spellcheck="false" style="width:100%;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0f1115;color:var(--fg)">
+  <div class="searchres" id="lookupRes"></div><div id="lookupView"></div>
+  <h3>Backup / move progress between devices</h3>
+  <div class="row"><button class="small" id="exp">Copy progress code</button><button class="small" id="dl">Download backup</button></div>
+  <textarea id="code" placeholder="Paste a progress code here, then choose Merge or Replace"></textarea>
+  <div class="row"><button class="small" id="mergeBtn">Merge into this device</button><button class="small" id="replBtn">Replace this device</button></div>
+  <div class="hint" id="codeMsg">Merge keeps the most recent review of each card, so you can sync both ways.</div>
+  <h3>Danger zone</h3>
+  <button class="small" id="reset" style="border-color:#7a2f2f;color:#ff9a9a">Reset all progress</button>
+  <div class="hint" style="margin-top:14px">${D.mols.length} molecules · ${D.fgs.length} groups · ${D.classes.filter(c=>c.s).length} structural classes. Progress is stored on this device. On iPhone, use it from the Home Screen icon; Safari tabs keep separate storage.</div>`;
+  $('sheet').classList.add('show');
+  const ch=(id,fn)=>$(id).onchange=e=>{ fn(e.target.checked); save(); updateStats(); };
+  ch('t_m',v=>s.types.m=v); ch('t_f',v=>s.types.f=v); ch('t_c',v=>s.types.c=v);
+  ch('c_reagent',v=>s.cats.reagent=v); ch('c_natural',v=>s.cats.natural=v); ch('c_tool',v=>s.cats.tool=v);
+  $('pace').querySelectorAll('button').forEach(b=>b.onclick=()=>{ s.pace=+b.dataset.p; save(); $('pace').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); });
+  $('closeSheet').onclick=closeSheet;
+  $('exp').onclick=async()=>{ const c=await exportCode(); $('code').value=c; try{ await navigator.clipboard.writeText(c); $('codeMsg').textContent='Copied to clipboard ('+Math.round(c.length/1024)+' KB). Paste it on the other device.'; }catch(e){ $('code').select(); $('codeMsg').textContent='Select the text above and copy it.'; } };
+  $('dl').onclick=async()=>{ const c=await exportCode(); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([c],{type:'text/plain'})); a.download='medchem-progress-'+new Date().toISOString().slice(0,10)+'.txt'; a.click(); };
+  const imp=async(merge)=>{ try{ const s2=await importCode($('code').value); S = merge? mergeStates(S,s2) : s2; const f=freshState(); S.settings=Object.assign(f.settings,S.settings||{}); S.aliases=S.aliases||{}; save(); $('codeMsg').textContent='Imported ✓ ('+Object.keys(S.cards).length+' cards with progress)'; updateStats(); }catch(e){ $('codeMsg').textContent='Could not import: '+e.message; } };
+  $('mergeBtn').onclick=()=>imp(true); $('replBtn').onclick=()=>{ if(confirm('Replace all progress on this device with the pasted code?')) imp(false); };
+  $('reset').onclick=()=>{ if(confirm('Delete all progress on this device? This cannot be undone.')){ S=freshState(); save(); closeSheet(); } };
+  $('lookup').oninput=()=>{ const q=norm($('lookup').value); const res=[]; if(q.length>=2){ for(let i=0;i<D.mols.length&&res.length<30;i++){ if(D.mols[i].n.some(n=>norm(n).includes(q))) res.push(i); } }
+    $('lookupRes').innerHTML=res.map(i=>`<div data-i="${i}">${esc(D.mols[i].n.join(' / '))} <span class="sub">· ${esc(D.mols[i].c.map(ci=>D.classes[ci].name).join(', '))}</span></div>`).join('');
+    $('lookupRes').querySelectorAll('div').forEach(d=>d.onclick=()=>{ const r=renderMol(+d.dataset.i,{plain:true,seed:3}); $('lookupView').innerHTML=`<div class="mini" style="background:${r.bg};max-width:none">${r.svg}</div><div class="sub" style="margin-top:4px;word-break:break-all">${esc(D.mols[+d.dataset.i].smi)}</div>`; }); };
+}
+function closeSheet(){ $('sheet').classList.remove('show'); updateStats(); if(!Q || (phase==='ask' && !cardActive(Q.c))) next(); }
+$('menuBtn').onclick=openSheet;
+$('sheet').addEventListener('click',e=>{ if(e.target===$('sheet')) closeSheet(); });
+
+next();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
