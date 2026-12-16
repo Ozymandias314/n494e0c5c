@@ -36,11 +36,12 @@ button.small{padding:5px 10px;font-size:13px;border-radius:8px}
 .stage svg{display:block;width:100%;height:auto;max-height:46vh}
 @media (max-width:600px){.stage svg{max-height:38vh}}
 .redraw{position:absolute;right:8px;bottom:8px;opacity:.75;background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.2);color:#fff}
-.answer{margin-top:10px;display:flex;gap:8px}
+.answer{margin-top:10px;display:flex;gap:8px;align-items:flex-end}
 .inbox{position:relative;flex:1}
-.inbox input{width:100%;font-size:18px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0f1115;color:var(--fg);outline:none;position:relative;z-index:1;background:transparent}
-.inbox .ghosttxt{position:absolute;left:13px;top:12px;font-size:18px;color:#5d6270;pointer-events:none;z-index:0;white-space:nowrap;overflow:hidden;right:8px}
-.inbox::before{content:"";position:absolute;inset:0;background:#0f1115;border-radius:10px;z-index:0}
+.inbox input{width:100%;font-size:18px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0f1115;color:var(--fg);outline:none}
+.inbox .ghosttxt{font-size:21px;font-weight:600;color:#5d6270;margin:0 2px 8px;word-break:break-word;letter-spacing:.01em}
+.inbox .ghosttxt:empty{display:none}
+.inbox .ghosttxt .done{color:var(--fg)}
 .inbox input:focus{border-color:var(--acc)}
 .fb{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:none}
 .fb.show{display:block}
@@ -49,6 +50,14 @@ button.small{padding:5px 10px;font-size:13px;border-radius:8px}
 .big{font-size:22px;font-weight:650;margin:2px 0 4px}
 .sub{color:var(--mut);font-size:14px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag.lvl{opacity:.7}
+.fact{margin-top:10px;font-size:15px;line-height:1.45;border-top:1px solid var(--line);padding-top:9px}
+.fact .fttl{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.fact b.kw{color:var(--warn);font-weight:600}
+.fact .fgt{color:var(--acc);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer;border-radius:4px;padding:0 1px}
+.fact .fgt.on{background:var(--acc);color:#0f1115;text-decoration:none}
+.fact .ety{margin-top:5px;color:var(--mut);font-size:14px}
+.fact .ety span{font-size:11px;text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:4px}
 .tag{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:#c9ccd4}
 .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
 .hint{font-size:12px;color:var(--mut);margin-top:8px}
@@ -211,6 +220,11 @@ D.mols.forEach((m,i)=>{
 D.fgs.forEach((f,i)=>{ const id='f:'+f.name; const c={id,type:'f',fi:i,rank:i*1.7+0.3}; CARDS.push(c); CARD[id]=c; });
 D.classes.forEach((cl,i)=>{ if(!cl.s) return; const id='c:'+cl.name; const c={id,type:'c',ci:i,rank:-1}; CARDS.push(c); CARD[id]=c; });
 const MOLCARD = D.mols.map(m=>CARD['m:'+m.n[0].toLowerCase()]);
+// difficulty (1 easy .. 5 obscure) from the facts file; new cards go easy -> hard, types interleaved within a level
+const FACTS = D.facts||{};
+const MOLFG = D.mols.map(()=>[]); D.fgs.forEach((f,fi)=>f.pool.forEach(([mi,atoms])=>MOLFG[mi].push({fi,atoms})));
+{ const mx={m:1,f:1}; for(const c of CARDS) if(c.type!=='c') mx[c.type]=Math.max(mx[c.type],c.rank);
+  for(const c of CARDS){ c.d=(FACTS[c.id]&&FACTS[c.id][0])||3; if(c.type!=='c') c.rank=c.d+0.98*c.rank/mx[c.type]; } }
 CARDS.sort((a,b)=>a.rank-b.rank);
 
 function cardActive(c){
@@ -230,7 +244,7 @@ const initD=g=>clamp(W[4]-(g-3)*W[5],1,10);
 const nextD=(d,g)=>clamp(W[7]*initD(3)+(1-W[7])*(d-W[6]*(g-3)),1,10);
 const recallS=(d,s,r,g)=>s*(1+Math.exp(W[8])*(11-d)*Math.pow(s,-W[9])*(Math.exp(W[10]*(1-r))-1)*(g===2?W[15]:1)*(g===4?W[16]:1));
 const forgetS=(d,s,r)=>Math.min(s, W[11]*Math.pow(d,-W[12])*(Math.pow(s+1,W[13])-1)*Math.exp(W[14]*(1-r)));
-const LEARN_STEPS=[1*MIN, 10*MIN], RELEARN=[10*MIN];
+const LEARN_STEPS=[3*MIN, 15*MIN], RELEARN=[10*MIN];
 function fuzz(days){ if(days<2.5) return days; return days*(0.95+Math.random()*0.1); }
 function cardR(st,now){ if(st.st!==2) return 0; return retr(Math.max(0,(now-st.last)/DAY), st.s); }
 
@@ -257,6 +271,7 @@ function grade(id, g, firstSight){
   st.reps++; st.last=now;
   S.log.push([now, id, g, firstSight?1:0]);
   save();
+  if(firstSight) autoLevelCheck();
   return before;
 }
 function undoGrade(id, before){ if(before) S.cards[id]=before; else delete S.cards[id]; S.log.pop(); save(); }
@@ -279,13 +294,22 @@ function newAllowed(nLearning, due24){
   if(due24 > dailyCapacity()*capMul) return {ok:false, why:'upcoming review load high'};
   return {ok:true};
 }
+function levelFloor(){ const m=S.settings.minLevel||0; return m>0 ? m : (S.autoLevel||1); }
 function nextNew(){
+  const floor=levelFloor(); let fallback=null;
   for(const c of CARDS){
     if(seen(c.id) || !cardActive(c)) continue;
     if(c.type==='c' && !classUnlocked(c)) continue;
-    return c;
+    if(c.d>=floor) return c;
+    if(!fallback) fallback=c;
   }
-  return null;
+  return fallback;
+}
+// auto level: if you already knew >=8 of the last 10 new cards at first sight, move the floor up a level
+function autoLevelCheck(){
+  if(S.settings.minLevel) return;
+  const since=S.autoAt||0; const fs=[]; for(let i=S.log.length-1;i>=since && fs.length<10;i--){ const e=S.log[i]; if(e[3]) fs.push(e[2]>=3); }
+  if(fs.length>=10 && fs.filter(Boolean).length>=8 && (S.autoLevel||1)<5){ S.autoLevel=(S.autoLevel||1)+1; S.autoAt=S.log.length; save(); }
 }
 function counts(){
   const now=Date.now(); let due=0, learning=0, seenN=0, total=0, due24=0;
@@ -293,10 +317,13 @@ function counts(){
     if(st.st===1||st.st===3) learning++; else { if(st.due<=now) due++; if(st.due<=now+DAY) due24++; } }
   return {due, learning, seen:seenN, total, due24};
 }
-function pickNext(){
+// a card never comes back until MIN_GAP other cards have been shown (new cards fill the gap); only if
+// literally nothing else is available do we relax that
+const MIN_GAP=5;
+function pickNext(){ return pickNextGap(MIN_GAP) || pickNextGap(0); }
+function pickNextGap(gap){
   const now=Date.now();
-  const gap=Math.min(4, Math.max(0, Object.keys(S.cards).length-1));
-  const recent=new Set(RECENT.slice(-gap));
+  const recent=new Set(gap?RECENT.slice(-gap):[]);
   let learnDue=null, learnSoon=null, rev=null, revR=2, ahead=null, aheadR=2, nLearning=0, due24=0;
   for(const c of CARDS){
     const st=S.cards[c.id]; if(!st || !cardActive(c)) continue;
@@ -554,8 +581,9 @@ function updateStats(){
   const k=counts();
   $('stats').innerHTML=`<span class="chip">due <b>${k.due}</b></span><span class="chip">learning <b>${k.learning}</b></span><span class="chip">seen <b>${k.seen}</b>/${k.total}</span>`;
 }
-function drawStage(){
-  const r=renderMol(Q.mi,{hl:Q.hl});
+function drawStage(keepSeed, hl){
+  if(!keepSeed) Q.seed=(Math.random()*4294967296)>>>0;
+  const r=renderMol(Q.mi,{hl:hl||Q.hl, seed:Q.seed});
   $('stage').innerHTML=r.svg+'<button class="small redraw" id="redrawBtn" title="Redraw in a different style">↻</button>';
   $('stage').style.background=r.bg;
   $('redrawBtn').onclick=(e)=>{ e.preventDefault(); drawStage(); if(phase!=='reveal') $('inp').focus(); };
@@ -567,7 +595,7 @@ function next(){
   RECENT.push(p.c.id); if(RECENT.length>20) RECENT.shift();
   phase='ask';
   $('promptTxt').textContent=Q.prompt;
-  $('why').textContent=p.why; $('why').className='why'+(p.why==='new'?' new':'');
+  $('why').textContent=p.why+(p.why==='new'?' · L'+p.c.d:''); $('why').className='why'+(p.why==='new'?' new':'');
   $('why').title=p.note||'';
   drawStage();
   $('inp').value=''; $('ghost').textContent=''; $('inp').placeholder = Q.c.type==='c'?'type the class…':(Q.c.type==='f'?'type the group…':'type the name…');
@@ -611,10 +639,10 @@ function dontKnow(){
   phase='copy'; showWrong(res);
 }
 function showWrong(res){
-  updateStats(); $('inp').value=''; $('ghost').textContent=Q.display; $('inp').placeholder='';
+  updateStats(); $('inp').value=''; paintGhost(); $('inp').placeholder='type it here…';
   $('checkBtn').textContent='Enter'; $('qButtons').style.display='none';
   let h = res.dk ? `<div class="verdict bad">${Q.firstSight?'New card — type it in to learn it':'Type it to continue'}</div>` : `<div class="verdict bad">✗ Not quite — you wrote “${esc(res.ans)}”</div>`;
-  h += `<div class="sub">Type <b>${esc(Q.display)}</b> above to continue.</div>`;
+  h += `<div class="sub">Type the grey name into the box to continue.</div>`;
   const other = res.ans ? NAME2MOL.get(norm(res.ans)) : undefined;
   if(Q.c.type==='m' && other!==undefined && other!==Q.mi){ const r=renderMol(other,{plain:true, seed:7}); h+=`<div class="hint">For comparison, <b>${esc(D.mols[other].n[0])}</b> looks like this:</div><div class="mini" style="background:${r.bg}">${r.svg}</div>`; }
   h += `<div class="row">${res.dk?'':'<button class="small" id="wasRight">I was right</button>'}<button class="small ghost" id="skipCopy">skip typing</button></div>`;
@@ -624,6 +652,33 @@ function showWrong(res){
   $('inp').focus({preventScroll:true});
 }
 function fmtInterval(st){ if(!st) return ''; const d=(st.due-Date.now())/DAY; if(d<1/24) return Math.max(1,Math.round(d*1440))+' min'; if(d<1) return Math.round(d*24)+' h'; if(d<60) return d.toFixed(d<10?1:0)+' d'; return (d/30).toFixed(1)+' mo'; }
+// fact text: **bold**, and names of groups present in this molecule become tappable (highlight on the drawing)
+function fmtFact(t, mi){
+  let h=esc(t).replace(/\*\*(.+?)\*\*/g,'<b class="kw">$1</b>');
+  if(mi==null) return h;
+  const terms=[]; const seenFi=new Set();
+  for(const g of MOLFG[mi]){ if(seenFi.has(g.fi)) continue; seenFi.add(g.fi); const f=D.fgs[g.fi];
+    for(const n of [f.name, ...f.al]) if(n.length>=4) terms.push([n, g.fi]); }
+  terms.sort((a,b)=>b[0].length-a[0].length);
+  const used=new Set();
+  for(const [n,fi] of terms){
+    if(used.has(fi)) continue;
+    const re=new RegExp('(^|[^\\w-])('+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'s?)(?![\\w-])(?![^<]*>)','i');
+    if(re.test(h)){ h=h.replace(re,(m0,pre,w)=>`${pre}<span class="fgt" data-fi="${fi}">${w}</span>`); used.add(fi); }
+  }
+  return h;
+}
+function factsHTML(id, molId){
+  let h='';
+  const one=(fid, title, mi)=>{ const F=FACTS[fid]; if(!F) return '';
+    let x=`<div class="fact">${title?`<div class="fttl">${esc(title)}</div>`:''}${fmtFact(F[1], mi)}`;
+    if(F[2]) x+=`<div class="ety"><span>name</span> ${fmtFact(F[2], null)}</div>`;
+    return x+'</div>'; };
+  h+=one(id, molId?Q.display:'', Q.c.type==='m'?Q.mi:Q.mi);
+  if(molId) h+=one(molId, D.mols[Q.mi].n[0], Q.mi);
+  if(h && MOLFG[Q.mi].length && /class="fgt"/.test(h)) h+=`<div class="hint" style="margin-top:4px">Tap an underlined group to highlight it.</div>`;
+  return h;
+}
 function reveal(res){
   phase='reveal';
   $('answerRow').style.display='none'; $('qButtons').style.display='none'; $('ghost').textContent='';
@@ -639,17 +694,24 @@ function reveal(res){
   if(others.length) h+=`<div class="sub">also accepted: ${others.map(esc).join(', ')}</div>`;
   if(Q.c.type!=='m') h+=`<div class="sub" style="margin-top:6px">molecule: <b>${esc(m.n[0])}</b></div>`;
   const tags=m.c.map(ci=>D.classes[ci].name).filter(x=>x!=='ring scaffold'||Q.c.type!=='m');
-  h+=`<div class="tags">${m.c.map(ci=>`<span class="tag">${esc(D.classes[ci].name)}</span>`).join('')}</div>`;
+  h+=`<div class="tags">${m.c.map(ci=>`<span class="tag">${esc(D.classes[ci].name)}</span>`).join('')}<span class="tag lvl">level ${Q.c.d}</span></div>`;
+  h+=factsHTML(Q.c.id, Q.c.type!=='m' ? MOLCARD[Q.mi]&&MOLCARD[Q.mi].id : null);
   h+=`<div class="row"><button class="primary" id="nextBtn">Next ⏎</button><span class="hint">next review in ${fmtInterval(st)}</span></div>`;
   $('fb').innerHTML=h; $('fb').className='fb show';
   $('nextBtn').onclick=next;
+  $('fb').querySelectorAll('.fgt').forEach(el=>el.onclick=()=>{
+    const on=!el.classList.contains('on'); $('fb').querySelectorAll('.fgt').forEach(x=>x.classList.remove('on'));
+    if(on){ el.classList.add('on'); const atoms=new Set(); for(const g of MOLFG[Q.mi]) if(g.fi===+el.dataset.fi) g.atoms.forEach(a=>atoms.add(a)); drawStage(true, atoms); }
+    else drawStage(true);
+  });
   updateStats();
   $('nextBtn').focus({preventScroll:true});
 }
 $('checkBtn').onclick=submit;
 $('dkBtn').onclick=dontKnow;
 $('inp').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); submit(); } });
-$('inp').addEventListener('input',()=>{ if(phase==='copy'){ const m=bestMatch($('inp').value,[Q.display]); if(m&&m.kind==='exact'){ phase='reveal'; reveal(Q.res); } } });
+function paintGhost(){ const t=Q.display, v=$('inp').value; let k=0; while(k<t.length&&k<v.length&&t[k].toLowerCase()===v[k].toLowerCase()) k++; $('ghost').innerHTML=`<span class="done">${esc(t.slice(0,k))}</span>${esc(t.slice(k))}`; }
+$('inp').addEventListener('input',()=>{ if(phase==='copy'){ paintGhost(); const m=bestMatch($('inp').value,[Q.display]); if(m&&m.kind==='exact'){ phase='reveal'; reveal(Q.res); } } });
 document.addEventListener('keydown',e=>{ if(e.key==='Enter' && phase==='reveal' && document.activeElement!==$('inp') && !$('sheet').classList.contains('show')){ e.preventDefault(); next(); } });
 
 /* ------------------------------------------------------------------ settings sheet */
@@ -692,6 +754,9 @@ function openSheet(){
   <label class="ck"><input type="checkbox" id="c_tool" ${s.cats.tool?'checked':''}> Tool compounds / probes (harder)</label>
   <h3>New cards</h3>
   <div class="seg" id="pace"><button data-p="0" class="${s.pace===0?'on':''}">Paused</button><button data-p="1" class="${s.pace===1?'on':''}">Normal</button><button data-p="2" class="${s.pace===2?'on':''}">Fast</button></div>
+  <h3>Difficulty of new cards</h3>
+  <div class="seg" id="lvl">${[0,1,2,3,4,5].map(l=>`<button data-l="${l}" class="${(s.minLevel||0)===l?'on':''}">${l?l:'Auto'}</button>`).join('')}</div>
+  <div class="hint">New cards go from easy (1) to obscure (5). Auto starts at 1 and moves up a level when you already knew 8 of the last 10 new cards — now at level ${levelFloor()}. Easier cards you skipped still show up once harder levels run out.</div>
   <div class="hint">There's no fixed daily limit. Due reviews always come first. New cards are added only when few cards are in learning, your recent accuracy is good, and the next 24 h of reviews fits how much you usually do per day.</div>
   <h3>Stats</h3>
   <table class="st">
@@ -715,6 +780,7 @@ function openSheet(){
   ch('t_m',v=>s.types.m=v); ch('t_f',v=>s.types.f=v); ch('t_c',v=>s.types.c=v);
   ch('c_reagent',v=>s.cats.reagent=v); ch('c_natural',v=>s.cats.natural=v); ch('c_tool',v=>s.cats.tool=v);
   $('pace').querySelectorAll('button').forEach(b=>b.onclick=()=>{ s.pace=+b.dataset.p; save(); $('pace').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); });
+  $('lvl').querySelectorAll('button').forEach(b=>b.onclick=()=>{ s.minLevel=+b.dataset.l; save(); $('lvl').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); });
   $('closeSheet').onclick=closeSheet;
   $('exp').onclick=async()=>{ const c=await exportCode(); $('code').value=c; try{ await navigator.clipboard.writeText(c); $('codeMsg').textContent='Copied to clipboard ('+Math.round(c.length/1024)+' KB). Paste it on the other device.'; }catch(e){ $('code').select(); $('codeMsg').textContent='Select the text above and copy it.'; } };
   $('dl').onclick=async()=>{ const c=await exportCode(); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([c],{type:'text/plain'})); a.download='medchem-progress-'+new Date().toISOString().slice(0,10)+'.txt'; a.click(); };
