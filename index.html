@@ -159,6 +159,7 @@ function loadState(){
   return freshState();
 }
 let S = loadState();
+if(S.levelV!==2){ S.autoLevel=1; S.autoAt=S.log.length; S.levelV=2; try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} } // ordering changed: restart auto level
 function save(){ try{ if(S.log.length>30000) S.log=S.log.slice(-20000); localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){ console.warn(e); } }
 
 /* ------------------------------------------------------------------ text normalisation & matching */
@@ -224,7 +225,16 @@ const MOLCARD = D.mols.map(m=>CARD['m:'+m.n[0].toLowerCase()]);
 const FACTS = D.facts||{};
 const MOLFG = D.mols.map(()=>[]); D.fgs.forEach((f,fi)=>f.pool.forEach(([mi,atoms])=>MOLFG[mi].push({fi,atoms})));
 { const mx={m:1,f:1}; for(const c of CARDS) if(c.type!=='c') mx[c.type]=Math.max(mx[c.type],c.rank);
-  for(const c of CARDS){ c.d=(FACTS[c.id]&&FACTS[c.id][0])||3; if(c.type!=='c') c.rank=c.d+0.98*c.rank/mx[c.type]; } }
+  // effective level = how well-known (from the facts) blended with how big the molecule is, so small
+  // ring scaffolds (piperidine, pyridine) come first and 40-atom drugs come later even if famous
+  for(const c of CARDS){
+    const fame=(FACTS[c.id]&&FACTS[c.id][0])||3; let key=fame;
+    if(c.type==='m'){ const m=D.mols[c.mi]; const size=1+Math.min(4,Math.max(0,(m.ha-5)/7.5));
+      key=(fame+size)/2;
+      if(m.c.some(ci=>D.classes[ci].name==='ring scaffold')) key-=0.4;
+      if(c.cat==='reagent') key+=0.6; }
+    c.key=Math.min(5,Math.max(1,key)); c.d=Math.round(c.key);
+    if(c.type!=='c') c.rank=c.key+0.3*c.rank/mx[c.type]; } }
 CARDS.sort((a,b)=>a.rank-b.rank);
 
 function cardActive(c){
@@ -300,7 +310,7 @@ function nextNew(){
   for(const c of CARDS){
     if(seen(c.id) || !cardActive(c)) continue;
     if(c.type==='c' && !classUnlocked(c)) continue;
-    if(c.d>=floor) return c;
+    if(c.key>=floor-0.5) return c;
     if(!fallback) fallback=c;
   }
   return fallback;
