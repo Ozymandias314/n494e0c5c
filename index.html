@@ -279,7 +279,7 @@ function grade(id, g, firstSight){
     st.d=nextD(st.d,g);
   }
   st.reps++; st.last=now;
-  S.log.push([now, id, g, firstSight?1:0]);
+  S.log.push([now, id, g, firstSight?1:0, before&&before.st===2?1:0]);
   save();
   if(firstSight) autoLevelCheck();
   return before;
@@ -295,7 +295,7 @@ function dailyCapacity(){
   const med = v.length? v[Math.floor(v.length/2)] : 0;
   return Math.max(40, med*1.3, (byDay.get(today)||0));
 }
-function recentAccuracy(){ let n=0,ok=0; for(let i=S.log.length-1;i>=0&&n<25;i--){ const e=S.log[i]; if(e[3]) continue; n++; if(e[2]>=2) ok++; } return n<8?1:ok/n; }
+function recentAccuracy(){ let n=0,ok=0; for(let i=S.log.length-1;i>=0&&n<25;i--){ const e=S.log[i]; if(!e[4]) continue; n++; if(e[2]>=2) ok++; } return n<8?1:ok/n; }
 function newAllowed(nLearning, due24){
   const p=S.settings.pace; if(p===0) return {ok:false, why:'new cards paused'};
   const maxL=[0,6,10][p], acc=[1,0.8,0.7][p], capMul=[0,1,1.7][p];
@@ -353,8 +353,8 @@ function pickNextGap(gap){
   const na=newAllowed(nLearning, due24);
   if(na.ok){ const nw=nextNew(); if(nw) return {c:nw, why:'new'}; }
   if(learnSoon) return {c:learnSoon, why:'learning (early)', note:na.why};
-  if(ahead) return {c:ahead, why:'review ahead', note:na.why};
-  const nw=nextNew(); if(nw) return {c:nw, why:'new'};
+  const nw=nextNew(); if(nw) return {c:nw, why:'new', note:na.why};
+  if(ahead && aheadR<0.93) return {c:ahead, why:'review ahead', note:na.why}; // only if it's nearly due anyway
   return null;
 }
 
