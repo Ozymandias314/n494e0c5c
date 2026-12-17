@@ -287,21 +287,31 @@ function grade(id, g, firstSight){
 function undoGrade(id, before){ if(before) S.cards[id]=before; else delete S.cards[id]; S.log.pop(); save(); }
 
 const RECENT=[];
-function dailyCapacity(){
-  // median answers per active day over the last 7 active days
-  const byDay=new Map(); for(const e of S.log){ const k=Math.floor((e[0]-new Date().getTimezoneOffset()*MIN)/DAY); byDay.set(k,(byDay.get(k)||0)+1); }
-  const today=Math.floor((Date.now()-new Date().getTimezoneOffset()*MIN)/DAY);
-  const v=[...byDay.entries()].filter(([k])=>k<today).sort((a,b)=>b[0]-a[0]).slice(0,7).map(x=>x[1]).sort((a,b)=>a-b);
-  const med = v.length? v[Math.floor(v.length/2)] : 0;
-  return Math.max(40, med*1.3, (byDay.get(today)||0));
+// usage model for bursty study: split the log into sessions (gap > 45 min), learn the typical gap between
+// sessions and the real throughput per calendar day (idle days count), then size new cards / early reviews to it
+let _U=null;
+function usage(){
+  const L=S.log, now=Date.now();
+  if(_U && _U.n===L.length && now-_U.at<5*MIN) return _U;
+  const sess=[]; let cur=null;
+  for(const e of L){ if(!cur || e[0]-cur.end>45*MIN){ cur={start:e[0],end:e[0],n:0}; sess.push(cur); } cur.end=e[0]; cur.n++; }
+  const gaps=[]; for(let i=1;i<sess.length;i++) gaps.push(sess[i].start-sess[i-1].end);
+  const med=a=>{ if(!a.length) return null; const b=a.slice().sort((x,y)=>x-y); return b[Math.floor(b.length/2)]; };
+  const g=med(gaps.slice(-12));
+  const gapMed=clamp(g==null?12*3600000:g, 30*MIN, 4*DAY);
+  const first=L.length?L[0][0]:now, span=clamp((now-first)/DAY,1,14);
+  const n14=L.filter(e=>e[0]>now-14*DAY).length;
+  let rate=n14/span; if(sess.length<3) rate=Math.max(rate,60);
+  _U={n:L.length, at:now, sessions:sess.length, gapMed, rate, sessLen:med(sess.slice(-12).map(x=>x.n))||0};
+  return _U;
 }
 function recentAccuracy(){ let n=0,ok=0; for(let i=S.log.length-1;i>=0&&n<25;i--){ const e=S.log[i]; if(!e[4]) continue; n++; if(e[2]>=2) ok++; } return n<8?1:ok/n; }
-function newAllowed(nLearning, due24){
+function newAllowed(nLearning, load7){
   const p=S.settings.pace; if(p===0) return {ok:false, why:'new cards paused'};
-  const maxL=[0,6,10][p], acc=[1,0.8,0.7][p], capMul=[0,1,1.7][p];
+  const maxL=[0,6,10][p], acc=[1,0.8,0.7][p], capMul=[0,0.8,1.3][p];
   if(nLearning>=maxL) return {ok:false, why:'consolidating cards in learning'};
   if(recentAccuracy()<acc) return {ok:false, why:'recent accuracy low — reviewing first'};
-  if(due24 > dailyCapacity()*capMul) return {ok:false, why:'upcoming review load high'};
+  if(load7 > usage().rate*7*capMul) return {ok:false, why:"next week's reviews already fill your usual pace"};
   return {ok:true};
 }
 function levelFloor(){ const m=S.settings.minLevel||0; return m>0 ? m : (S.autoLevel||1); }
@@ -332,29 +342,32 @@ function counts(){
 const MIN_GAP=5;
 function pickNext(){ return pickNextGap(MIN_GAP) || pickNextGap(0); }
 function pickNextGap(gap){
-  const now=Date.now();
+  const now=Date.now(), U=usage();
+  const horizon=now+0.6*U.gapMed; // you're probably away until about here
   const recent=new Set(gap?RECENT.slice(-gap):[]);
-  let learnDue=null, learnSoon=null, rev=null, revR=2, ahead=null, aheadR=2, nLearning=0, due24=0;
+  let learnDue=null, learnSoon=null, rev=null, revR=2, pre=null, preR=2, ahead=null, aheadR=2, nLearning=0, load7=0;
   for(const c of CARDS){
     const st=S.cards[c.id]; if(!st || !cardActive(c)) continue;
-    if(st.st===1||st.st===3){ nLearning++; if(recent.has(c.id)) continue;
+    if(st.st===1||st.st===3){ nLearning++; load7+=2; if(recent.has(c.id)) continue;
       if(st.due<=now){ if(!learnDue||st.due<S.cards[learnDue.id].due) learnDue=c; }
       else if(!learnSoon||st.due<S.cards[learnSoon.id].due) learnSoon=c;
     } else {
-      if(st.due<=now+DAY) due24++;
+      if(st.due<=now+7*DAY) load7++;
       if(recent.has(c.id)) continue;
       const r=cardR(st,now);
       if(st.due<=now){ if(r<revR){ revR=r; rev=c; } }
+      else if(st.due<=horizon && r<0.95){ const rh=retr(Math.max(0,(horizon-st.last)/DAY), st.s); if(rh<preR){ preR=rh; pre=c; } }
       else if(r<aheadR){ aheadR=r; ahead=c; }
     }
   }
   if(learnDue) return {c:learnDue, why:'learning'};
   if(rev) return {c:rev, why:'review'};
-  const na=newAllowed(nLearning, due24);
+  if(pre) return {c:pre, why:'review (due before you\'re likely back)'};
+  const na=newAllowed(nLearning, load7);
   if(na.ok){ const nw=nextNew(); if(nw) return {c:nw, why:'new'}; }
   if(learnSoon) return {c:learnSoon, why:'learning (early)', note:na.why};
   const nw=nextNew(); if(nw) return {c:nw, why:'new', note:na.why};
-  if(ahead && aheadR<0.93) return {c:ahead, why:'review ahead', note:na.why}; // only if it's nearly due anyway
+  if(ahead && aheadR<0.93) return {c:ahead, why:'review ahead', note:na.why};
   return null;
 }
 
@@ -767,10 +780,11 @@ function openSheet(){
   <h3>Difficulty of new cards</h3>
   <div class="seg" id="lvl">${[0,1,2,3,4,5].map(l=>`<button data-l="${l}" class="${(s.minLevel||0)===l?'on':''}">${l?l:'Auto'}</button>`).join('')}</div>
   <div class="hint">New cards go from easy (1) to obscure (5). Auto starts at 1 and moves up a level when you already knew 8 of the last 10 new cards — now at level ${levelFloor()}. Easier cards you skipped still show up once harder levels run out.</div>
-  <div class="hint">There's no fixed daily limit. Due reviews always come first. New cards are added only when few cards are in learning, your recent accuracy is good, and the next 24 h of reviews fits how much you usually do per day.</div>
+  <div class="hint">No fixed daily limit, and no assumption that you study every day. It learns your rhythm (session length, gaps between sessions, real cards/day including days off). Due reviews come first; cards that will fall due before you're likely back are reviewed while you're here; new cards are added while the next 7 days of reviews fit your actual pace.</div>
   <h3>Stats</h3>
   <table class="st">
    <tr><td>Due now</td><td>${k.due}</td></tr><tr><td>In learning</td><td>${k.learning}</td></tr><tr><td>Due in next 24 h</td><td>${k.due24}</td></tr>
+   <tr><td>Your rhythm</td><td>${(()=>{const U=usage(); const g=U.gapMed/3600000; return `${U.sessions} sessions · usual gap ${g<24?g.toFixed(g<3?1:0)+' h':(g/24).toFixed(1)+' d'} · ~${U.sessLen} cards/session · ${Math.round(U.rate)} cards/day avg`;})()}</td></tr>
    <tr><td>Seen / total (enabled)</td><td>${k.seen} / ${k.total}</td></tr><tr><td>Answers in last 24 h</td><td>${today}</td></tr>
    <tr><td>Recent accuracy</td><td>${Math.round(acc*100)}%</td></tr><tr><td>Est. current recall of review cards</td><td>${rn?Math.round(rsum/rn*100)+'%':'—'}</td></tr>
   </table>
